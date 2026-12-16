@@ -105,16 +105,16 @@ function smoothPolygon(points){if(points.length<3)return '';let d='';for(let i=0
 function drawMarker(g,m){
 const stroke='#51432e',fill='#e8dfbd';
 if(m.type==='castle'){
-el('path',{d:'M-19 10V-8h7v-8h7v8h10v-8h7v8h7v18Z',fill:'#b8a77d',stroke,'stroke-width':1.8},g);
+el('path',{d:'M-19 10V-8h7v-8h7v8h10v-8h7v8h7v18Z',fill:m.color||'#b8a77d',stroke,'stroke-width':1.8},g);
 el('path',{d:'M-13 -8v-9h6v9 M7 -8v-9h6v9 M-4 10V0q4 -8 8 0v10',fill:'#e8dfbd',stroke,'stroke-width':1.5},g);
 el('path',{d:'M-21 -18h10m20 0h10',stroke},g);
 }else if(m.type==='city'){
-el('path',{d:'M-18 10V-10h36V10Z',fill:'#c9b991',stroke,'stroke-width':1.8},g);
-el('path',{d:'M-22 -10l22 -13 22 13Z',fill:'#9a7951',stroke,'stroke-width':1.5},g);
+el('path',{d:'M-18 10V-10h36V10Z',fill:m.color||'#c9b991',stroke,'stroke-width':1.8},g);
+el('path',{d:'M-22 -10l22 -13 22 13Z',fill:m.color||'#9a7951',stroke,'stroke-width':1.5},g);
 for(let x=-11;x<=11;x+=11)for(let y=-4;y<=4;y+=8)el('rect',{x:x-2,y:y-2,width:4,height:5,fill},g);
 el('path',{d:'M-3 10V0h6v10',stroke,'stroke-width':1.5,fill:'none'},g);
 }else if(m.type==='village'){
-el('path',{d:'M-17 1L0 -14 17 1v11h-34Z',fill:'#b78a5a',stroke,'stroke-width':1.7},g);
+el('path',{d:'M-17 1L0 -14 17 1v11h-34Z',fill:m.color||'#b78a5a',stroke,'stroke-width':1.7},g);
 el('path',{d:'M-5 12V2h10v10',fill,stroke,'stroke-width':1.4},g);
 }else if(m.type==='tree'){for(let i=-1;i<=1;i++){let x=i*13,y=5+Math.abs(i)*3;el('path',{d:`M${x} -15l-9 17h6l-7 12h20l-7 -12h6Z`,fill:'#879071',stroke:'#596044','stroke-width':1},g);el('path',{d:`M${x} 14v5`,stroke:'#66543a','stroke-width':1.5},g)}}
 else if(m.type==='mountain'){for(let i=-1;i<=1;i++){let x=i*15,y=4+Math.abs(i)*3;el('path',{d:`M${x-13} ${y+10}l13 -27 13 27Z`,fill:'#b9ad8b',stroke:'#655941','stroke-width':1.3},g);el('path',{d:`M${x} ${y-17}l-5 11 5 -2 5 2Z`,fill:'#f1e8ce',stroke:'#8c7c5c','stroke-width':.7},g)}}
@@ -122,13 +122,13 @@ else if(m.type==='river'){el('path',{d:'M-22 -3q12 -14 22 0t22 0M-22 5q12 -14 22
 }
 function render(){['regions','markers','labels'].forEach(k=>$('#'+k).innerHTML='');state.regions.forEach(r=>{let path=el('path',{d:smoothPolygon(r.points),fill:r.color,class:'region'+(selected?.kind==='region'&&selected.id===r.id?' selected':''),'data-id':r.id},$('#regions'));path.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select')select('region',r.id)});let c=r.points.reduce((a,p)=>({x:a.x+p.x/r.points.length,y:a.y+p.y/r.points.length}),{x:0,y:0});let crest=el('g',{transform:`translate(${c.x} ${c.y-22})`},$('#labels'));el('path',{d:'M-10 -12h20v13q0 12 -10 18q-10 -6 -10 -18Z',fill:'#eadcb8',stroke:'#51432e','stroke-width':1.4},crest);text(crest,0,4,(r.name||'Ф').trim().slice(0,1).toUpperCase(),14);text($('#labels'),c.x,c.y+19,r.name,22)});
 state.markers.forEach(m=>{let g=el('g',{transform:`translate(${m.x} ${m.y})`,class:'marker'+(selected?.kind==='marker'&&selected.id===m.id?' selected':''),'data-id':m.id},$('#markers'));drawMarker(g,m);g.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select'){select('marker',m.id);drag={kind:'marker',id:m.id,p:point(e)}}});text($('#labels'),m.x,m.y+34,m.name,17)});
-applyLayers();lists();props()}
+applyLayers();lists();props();try{localStorage.setItem('fantasy-feudal-map',JSON.stringify(state))}catch(e){}}
 function applyLayers(){$('#relief').style.display=$('#showRelief').checked?'':'none';$('#decor').style.display=$('#showRelief').checked?'':'none';$('#labels').style.display=$('#showNames').checked?'':'none'}
 function lists(){let a=$('#regionList');a.innerHTML=state.regions.length?'':'<div class="empty">Пока нет феодов</div>';state.regions.forEach(r=>{let d=document.createElement('div');d.className='legend-item';d.innerHTML='<span class="swatch" style="background:'+r.color+'"></span>'+esc(r.name);d.onclick=()=>select('region',r.id);a.append(d)});let b=$('#markerList');b.innerHTML=state.markers.length?'':'<div class="empty">Пока нет объектов</div>';state.markers.forEach(m=>{let d=document.createElement('div');d.className='legend-item';d.textContent=({castle:'♜',city:'▦',village:'⌂',tree:'♣',mountain:'▲',river:'〰'}[m.type]||'•')+' '+m.name;d.onclick=()=>select('marker',m.id);b.append(d)})}
 function get(){return selected?.kind==='region'?state.regions.find(x=>x.id===selected.id):selected?.kind==='marker'?state.markers.find(x=>x.id===selected.id):null}
 function select(kind,id){selected={kind,id};render()}
 function props(){let o=get(),p=$('#properties');if(!o){p.innerHTML='<p class="hint">Выберите феод или поселение на карте, чтобы редактировать его.</p>';return}p.innerHTML=`<div class="field"><label>Название</label><input id="objName" value="${esc(o.name)}"></div><div class="field"><label>Цвет</label><input type="color" id="objColor" value="${o.color||'#a77b35'}"></div><div class="field"><label>Описание</label><textarea id="objDesc">${esc(o.desc||'')}</textarea></div><div class="field"><label>Тип объекта</label><div>${selected.kind==='region'?'Феод':({castle:'Замок',city:'Город',village:'Деревня',tree:'Лес',mountain:'Горы',river:'Река'}[o.type])}</div></div><button class="light" id="deleteObj" style="width:100%;margin-top:8px">Удалить объект</button>`;
-$('#objName').oninput=e=>{o.name=e.target.value;render()};$('#objColor').oninput=e=>{o.color=e.target.value;render()};$('#objDesc').oninput=e=>o.desc=e.target.value;$('#deleteObj').onclick=()=>{if(selected.kind==='region')state.regions=state.regions.filter(x=>x.id!==o.id);else state.markers=state.markers.filter(x=>x.id!==o.id);selected=null;render();toast('Объект удалён')}}
+$('#objName').oninput=e=>{o.name=e.target.value;render()};$('#objColor').oninput=e=>{o.color=e.target.value;render()};$('#objDesc').oninput=e=>{o.desc=e.target.value;try{localStorage.setItem('fantasy-feudal-map',JSON.stringify(state))}catch(err){}};$('#deleteObj').onclick=()=>{if(selected.kind==='region')state.regions=state.regions.filter(x=>x.id!==o.id);else state.markers=state.markers.filter(x=>x.id!==o.id);selected=null;render();toast('Объект удалён')}}
 function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));svg.classList.toggle('drawing',t==='region');$('#toolHint').textContent=t==='region'?'Обводите территорию кликами. Двойной щелчок завершает феод.':t==='select'?'Выбирайте и перемещайте объекты на карте.':'Щёлкните по карте, чтобы разместить объект.'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 svg.addEventListener('pointerdown',e=>{if(e.target.closest('.region,.marker'))return;let p=point(e);if(tool==='region'){drawing.push(p);drawDraft();return}if(tool!=='select'){let t=tool,n={castle:'Новый замок',city:'Новый город',village:'Новая деревня',tree:'Лес',mountain:'Горный хребет',river:'Река'}[t];let m={id:id(),type:t,name:n,x:p.x,y:p.y,color:'#a77b35',desc:''};state.markers.push(m);select('marker',m.id);render();return}pan={x:e.clientX,y:e.clientY,v:{...view}};svg.setPointerCapture(e.pointerId)});
