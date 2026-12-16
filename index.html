@@ -185,7 +185,7 @@ function paintExtra(){
  const labels=document.getElementById('labels');
  state.labels.forEach(l=>{
   let t=document.createElementNS(NS,'text');t.setAttribute('x',l.x);t.setAttribute('y',l.y);t.setAttribute('text-anchor','middle');t.setAttribute('font-size',l.size||34);t.setAttribute('class','label-text');t.setAttribute('fill',l.color||'#3d3326');t.textContent=l.text;labels.append(t);
-  t.addEventListener('pointerdown',e=>{if(tool!=='select')return;e.stopPropagation();movingLabel=l;});
+  t.addEventListener('pointerdown',e=>{if(tool!=='select')return;e.stopPropagation();selected={kind:'label',id:l.id};movingLabel=l;render();});
  });
  const fl=document.getElementById('featureList'),ll=document.getElementById('labelList');
  if(fl){fl.innerHTML=state.features.length?'':'<div class="empty">Пока нет нарисованных объектов</div>';state.features.forEach(f=>{let d=document.createElement('div');d.className='legend-item';d.textContent=({river:'〰 Река',lake:'◒ Озеро',forest:'♣ Лес',mountain:'▲ Горный хребет',marsh:'♧ Болото',road:'⌁ Дорога'}[f.type]||'Объект');fl.append(d)})}
