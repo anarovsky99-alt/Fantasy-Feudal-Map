@@ -133,10 +133,10 @@ function props(){let o=get(),p=$('#properties');if(!o){p.innerHTML='<p class="hi
 $('#objName').oninput=e=>{o.name=e.target.value;render()};$('#objColor').oninput=e=>{o.color=e.target.value;render()};$('#objDesc').oninput=e=>{o.desc=e.target.value;try{localStorage.setItem('fantasy-feudal-map',JSON.stringify(state))}catch(err){}};$('#deleteObj').onclick=()=>{let groups={region:state.regions,marker:state.markers,feature:state.features,label:state.labels};groups[selected.kind]=groups[selected.kind].filter(x=>x.id!==o.id);selected=null;render();toast('Объект удалён')}}
 function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));svg.classList.toggle('drawing',t!=='select');let tips={select:'Выбирайте объекты. Надписи можно перемещать отдельно от значков.',region:'Обводите территорию кликами. Двойной щелчок завершает феод.',river:'Зажмите кнопку мыши и нарисуйте русло реки.',lake:'Нарисуйте контур озера свободной линией.',forest:'Обведите территорию леса.',mountain:'Нарисуйте линию горного хребта.',marsh:'Обведите область болота.',road:'Нарисуйте дорогу.',label:'Щёлкните по карте и введите отдельную надпись.'};$('#toolHint').textContent=tips[t]||'Щёлкните по карте, чтобы разместить объект.'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-svg.addEventListener('pointerdown',e=>{if(e.target.closest('.region,.marker'))return;let p=point(e);if(tool==='region'){drawing.push(p);drawDraft();return}if(tool!=='select'){let t=tool,n={castle:'Новый замок',city:'Новый город',village:'Новая деревня',tree:'Лес',mountain:'Горный хребет',river:'Река'}[t];let m={id:id(),type:t,name:n,x:p.x,y:p.y,color:'#a77b35',desc:''};state.markers.push(m);select('marker',m.id);render();return}pan={x:e.clientX,y:e.clientY,v:{...view}};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointerdown',e=>{if(e.target.closest('.region,.marker'))return;let p=point(e);if(tool==='region'){drawing.push(p);drawDraft();return}if(tool!=='select'){let t=tool,n={castle:'Новый замок',city:'Новый город',village:'Новая деревня',tree:'Лес',mountain:'Горный хребет',river:'Река'}[t];let m={id:id(),type:t,name:n,x:p.x,y:p.y,color:'#a77b35',desc:'',layerId:'settlements'};state.markers.push(m);select('marker',m.id);render();return}pan={x:e.clientX,y:e.clientY,v:{...view}};svg.setPointerCapture(e.pointerId)});
 svg.addEventListener('pointermove',e=>{if(drag){let p=point(e),m=state.markers.find(x=>x.id===drag.id);if(m){m.x=p.x;m.y=p.y;render()}return}if(pan){let dx=(e.clientX-pan.x)*view.w/svg.clientWidth,dy=(e.clientY-pan.y)*view.h/svg.clientHeight;view.x=pan.v.x-dx;view.y=pan.v.y-dy;updateView()}});
 svg.addEventListener('pointerup',()=>{drag=null;pan=null});
-svg.addEventListener('dblclick',e=>{if(tool!=='region'||drawing.length<3)return;e.preventDefault();let pts=drawing.slice(0,-1);if(pts.length<3)pts=drawing;let r={id:id(),name:'Новый феод',color:palette[state.regions.length%palette.length],points:pts,desc:''};state.regions.push(r);drawing=[];$('#draft').innerHTML='';select('region',r.id);render();toast('Феод создан — измените его название и цвет')});
+svg.addEventListener('dblclick',e=>{if(tool!=='region'||drawing.length<3)return;e.preventDefault();let pts=drawing.slice(0,-1);if(pts.length<3)pts=drawing;let r={id:id(),name:'Новый феод',color:palette[state.regions.length%palette.length],points:pts,desc:'',layerId:'politics'};state.regions.push(r);drawing=[];$('#draft').innerHTML='';select('region',r.id);render();toast('Феод создан — измените его название и цвет')});
 function drawDraft(){let g=$('#draft');g.innerHTML='';if(drawing.length){el('polyline',{points:drawing.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#8c5425','stroke-width':3,'stroke-dasharray':'7 5'},g);drawing.forEach(p=>el('circle',{cx:p.x,cy:p.y,r:5,fill:'#fff0c8',stroke:'#754c26','stroke-width':2},g))}}
 function updateView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
 svg.addEventListener('wheel',e=>{e.preventDefault();let factor=e.deltaY>0?1.12:.89;view.w=Math.min(4200,Math.max(420,view.w*factor));view.h=view.w*2/3;updateView()},{passive:false});
@@ -154,7 +154,7 @@ state.features=state.features||[];state.labels=state.labels||[];
 function paintExtra(){
  const root=document.getElementById('features');root.innerHTML='';
  state.features.forEach(f=>{
-  const g=document.createElementNS(NS,'g');g.setAttribute('class','feature'+(selected?.kind==='feature'&&selected.id===f.id?' selected':''));g.addEventListener('pointerdown',e=>{if(tool==='select'){e.stopPropagation();select('feature',f.id)}});root.append(g);
+  const g=document.createElementNS(NS,'g');g.style.display=state.layers.find(l=>l.id===(f.layerId||'geography'))?.visible===false?'none':'';g.setAttribute('class','feature'+(selected?.kind==='feature'&&selected.id===f.id?' selected':''));g.addEventListener('pointerdown',e=>{if(tool==='select'){e.stopPropagation();select('feature',f.id)}});root.append(g);
   const pts=f.points||[];if(pts.length<2)return;
   let d='M'+pts[0].x+' '+pts[0].y;
   for(let i=1;i<pts.length;i++)d+=' L'+pts[i].x+' '+pts[i].y;
@@ -184,6 +184,7 @@ function paintExtra(){
  });
  const labels=document.getElementById('labels');
  state.labels.forEach(l=>{
+  if(state.layers.find(x=>x.id===(l.layerId||'lettering'))?.visible===false)return;
   let t=document.createElementNS(NS,'text');t.setAttribute('x',l.x);t.setAttribute('y',l.y);t.setAttribute('text-anchor','middle');t.setAttribute('font-size',l.size||34);t.setAttribute('class','label-text');t.setAttribute('fill',l.color||'#3d3326');t.textContent=l.text;labels.append(t);
   t.addEventListener('pointerdown',e=>{if(tool!=='select')return;e.stopPropagation();selected={kind:'label',id:l.id};movingLabel=l;render();});
  });
@@ -197,7 +198,7 @@ function svgPoint(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;let 
 svg.addEventListener('pointerdown',e=>{
  if(tool==='label'){
   e.stopImmediatePropagation();let p=svgPoint(e);let value=prompt('Название надписи:','Новая надпись');
-  if(value&&value.trim()){state.labels.push({id:id(),text:value.trim(),x:p.x,y:p.y,size:36,color:'#3d3326'});render();persist();}return;
+  if(value&&value.trim()){state.labels.push({id:id(),text:value.trim(),x:p.x,y:p.y,size:36,color:'#3d3326',layerId:'lettering'});render();persist();}return;
  }
  if(['river','lake','forest','mountain','marsh','road'].includes(tool)){
   e.stopImmediatePropagation();strokeTool=tool;strokePoints=[svgPoint(e)];painting=true;svg.setPointerCapture(e.pointerId);
@@ -211,7 +212,7 @@ svg.addEventListener('pointermove',e=>{
 function finishFreehand(){
  if(movingLabel){movingLabel=null;persist();return}
  if(!painting)return;painting=false;document.getElementById('draft').innerHTML='';
- if(strokePoints.length>1){let color={river:'#55b9dc',lake:'#4badd0',forest:'#4e995c',mountain:'#aaa18b',marsh:'#91a77a',road:'#b58a57'}[strokeTool];state.features.push({id:id(),type:strokeTool,points:strokePoints,color,width:strokeTool==='river'?16:strokeTool==='mountain'?26:strokeTool==='road'?8:13});render();persist();toast(({river:'Река нарисована',lake:'Озеро создано',forest:'Лес нарисован',mountain:'Горный хребет нарисован',marsh:'Болото создано',road:'Дорога нарисована'})[strokeTool])}
+ if(strokePoints.length>1){let color={river:'#55b9dc',lake:'#4badd0',forest:'#4e995c',mountain:'#aaa18b',marsh:'#91a77a',road:'#b58a57'}[strokeTool];state.features.push({id:id(),type:strokeTool,points:strokePoints,color,width:strokeTool==='river'?16:strokeTool==='mountain'?26:strokeTool==='road'?8:13,layerId:'geography'});render();persist();toast(({river:'Река нарисована',lake:'Озеро создано',forest:'Лес нарисован',mountain:'Горный хребет нарисован',marsh:'Болото создано',road:'Дорога нарисована'})[strokeTool])}
  strokePoints=[];strokeTool=null;
 }
 svg.addEventListener('pointerup',finishFreehand,true);svg.addEventListener('pointercancel',finishFreehand,true);
@@ -237,12 +238,13 @@ const baseRender=render;
 function drawAdvanced(){
  landRoot.innerHTML='';
  state.landmasses.forEach(l=>{
+  if(!objectVisible({...l,kind:'landmass'}))return;
   let d='M'+l.points.map(p=>p.x+' '+p.y).join(' L')+' Z';
   let p=el('path',{d,class:'landmass'+(selectedLand===l.id?' selected':''),fill:l.color||'#e9dfbd','data-land':l.id},landRoot);
   p.addEventListener('pointerdown',e=>{if(tool==='select'){e.stopPropagation();selectedLand=l.id;render();}});
  });
  document.querySelectorAll('#regions .region').forEach(path=>{
-  let r=state.regions.find(x=>String(x.id)===path.dataset.id);if(!r)return;
+  let r=state.regions.find(x=>String(x.id)===path.dataset.id);if(!r)return;path.style.display=objectVisible({...r,kind:'region'})?'':'none';
   path.classList.add('border-'+(r.borderStyle||'solid'));
   if(tool==='vertices'&&selected?.kind==='region'&&selected.id===r.id){
    r.points.forEach((v,i)=>{let c=el('circle',{cx:v.x,cy:v.y,r:9,class:'vertex-handle','data-vertex':i},document.getElementById('regions'));c.addEventListener('pointerdown',e=>{e.stopPropagation();vertexDrag={region:r,index:i};svg.setPointerCapture(e.pointerId)});});
@@ -262,7 +264,7 @@ function drawLayerManager(){
  let sel=document.getElementById('activeLayer');if(sel){let val=activeLayer;sel.innerHTML='';state.layers.forEach(l=>{let o=document.createElement('option');o.value=l.id;o.textContent=l.name;sel.append(o)});sel.value=state.layers.some(l=>l.id===val)?val:state.layers[0].id;activeLayer=sel.value;}
 }
 function applyLayerVisibility(){
- const visible=id=>state.layers.find(l=>l.id===id)?.visible!==false;
+ const visible=id=>state.layers.find(l=>l.id===id)?.visible!==false;const objectVisible=o=>visible(o?.layerId||({region:'politics',marker:'settlements',feature:'geography',label:'lettering',landmass:'geography'}[o?.kind]||'base'));
  document.getElementById('regions').style.display=visible('politics')?'':'none';
  document.getElementById('features').style.display=visible('geography')?'':'none';
  document.getElementById('landmasses').style.display=visible('geography')?'':'none';
