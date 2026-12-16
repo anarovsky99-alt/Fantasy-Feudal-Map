@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Хроники королевств — редактор карты</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Marcellus&display=swap');
+:root{--ink:#33291d;--muted:#81745d;--paper:#e9dfbd;--panel:#f2e8c9;--line:#b8a77c;--gold:#a77b35}
+*{box-sizing:border-box}body{margin:0;background:#211e18;color:var(--ink);font-family:'Cormorant Garamond',Georgia,serif;height:100vh;overflow:hidden}
+header{height:66px;background:#29251e;color:#eadbb5;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #78633d}
+.brand{font:20px Marcellus,serif;letter-spacing:2px}.brand small{display:block;font:10px Georgia;letter-spacing:3px;color:#bda779;margin-top:3px}
+.actions{display:flex;gap:8px;align-items:center}button,.filebtn{border:1px solid #9c8558;background:#40382a;color:#f0e2bd;padding:8px 12px;font:14px Georgia;cursor:pointer;border-radius:3px}button:hover,.filebtn:hover{background:#5b4b32}button.active{background:#9a7338;color:#fff}.light{background:#e8d9b3;color:#352a1d;border-color:#b59b68}
+main{height:calc(100vh - 66px);display:grid;grid-template-columns:230px minmax(0,1fr) 270px}
+aside{background:var(--panel);padding:16px 14px;overflow:auto;border-right:1px solid #a28f68}.right{border-right:0;border-left:1px solid #a28f68}
+h2{font:15px Marcellus,serif;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:9px;margin:2px 0 13px}
+h3{font:15px Marcellus,serif;margin:20px 0 8px}.hint{font-size:14px;color:#74664d;line-height:1.35}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button{background:#ded0a9;color:#403522;border-color:#b7a57c;text-align:left;padding:10px 8px}.tools button.active{background:#876633;color:#fff}
+.field{margin:11px 0}.field label{display:block;font-size:14px;color:#716146;margin-bottom:4px}input,textarea,select{width:100%;padding:8px;border:1px solid #b9a982;background:#f8efd5;color:#33291d;font:16px Georgia;border-radius:2px}input[type=color]{height:38px;padding:3px}textarea{min-height:74px;resize:vertical}
+#mapwrap{position:relative;overflow:hidden;background:#d9c99b}svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}svg.drawing{cursor:crosshair}svg:active{cursor:grabbing}
+.map-label{font-family:'Cormorant Garamond',Georgia,serif;fill:#3a3023;paint-order:stroke;stroke:#e8dcb9;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.region{stroke:#44392b;stroke-width:2.5;stroke-linejoin:round;fill-opacity:.72;cursor:pointer}.region.selected{stroke:#fff1b7;stroke-width:5;filter:drop-shadow(0 0 4px #72552b)}
+.marker{cursor:pointer}.marker.selected{filter:drop-shadow(0 0 5px #fff)}
+#toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#29251eea;color:#f0e2bd;padding:9px 16px;border:1px solid #947b4e;border-radius:3px;opacity:0;transition:.2s;pointer-events:none}
+#toast.show{opacity:1}.legend-item{display:flex;align-items:center;gap:8px;padding:6px 3px;border-bottom:1px solid #d5c7a2;cursor:pointer;font-size:16px}.swatch{width:13px;height:13px;border:1px solid #59472c;flex:none}.empty{font-size:14px;color:#88795e;font-style:italic;padding:8px 0}
+#maptitle{position:absolute;top:17px;left:50%;transform:translateX(-50%);font:20px Marcellus,serif;letter-spacing:3px;color:#59472e;text-shadow:0 1px #fff4d3;pointer-events:none;white-space:nowrap}
+#maptools{position:absolute;right:14px;top:14px;display:flex;gap:5px}#maptools button{padding:7px 10px;background:#eee2c2d9;color:#463720;border-color:#ad9b70}
+#file{display:none}
+@media(max-width:850px){main{grid-template-columns:175px minmax(0,1fr)}.right{display:none}header{padding:0 10px}.brand{font-size:15px}.actions button{padding:7px;font-size:12px}}
+@media(max-width:560px){main{grid-template-columns:1fr}aside.left{position:absolute;z-index:3;top:66px;bottom:0;width:190px;transform:translateX(-100%);transition:.2s}aside.left.open{transform:none}#maptitle{font-size:14px}.actions button.hide-mobile{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">ХРОНИКИ КОРОЛЕВСТВ<small>АТЛАС ИЗВЕСТНОГО МИРА</small></div><div class="actions"><button id="menuBtn" class="hide-mobile">☰ Инструменты</button><button id="saveBtn">Сохранить</button><button id="exportBtn" class="hide-mobile">Экспорт</button><label class="filebtn hide-mobile" for="file">Импорт</label><input id="file" type="file" accept=".json,application/json"><button id="resetBtn" class="hide-mobile">Новая карта</button></div></header>
+<main>
+<aside class="left" id="leftPanel"><h2>Инструменты</h2><div class="tools">
+<button data-tool="select" class="active">↖ Выбор</button><button data-tool="region">⬡ Феод</button>
+<button data-tool="castle">♜ Замок</button><button data-tool="city">▦ Город</button>
+<button data-tool="village">⌂ Деревня</button><button data-tool="tree">♣ Лес</button>
+<button data-tool="mountain">▲ Горы</button><button data-tool="river">〰 Река</button>
+</div><p class="hint" id="toolHint">Выберите объект на карте, чтобы изменить его свойства. Перетаскивайте объекты мышью.</p>
+<h3>Слои карты</h3><div class="field"><label><input type="checkbox" id="showRelief" checked style="width:auto"> Рельеф и декор</label></div><div class="field"><label><input type="checkbox" id="showNames" checked style="width:auto"> Названия</label></div>
+<h3>Феоды</h3><div id="regionList" class="empty">Пока нет феодов</div>
+<h3>Населённые пункты</h3><div id="markerList" class="empty">Пока нет объектов</div></aside>
+<section id="mapwrap"><div id="maptitle">ЗЕМЛИ СЕМИ КОРОЛЕВСТВ</div><div id="maptools"><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="homeView">⌂</button></div>
+<svg id="map" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg" aria-label="Интерактивная фэнтези-карта">
+<defs>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="12"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .22 0 0 0 .12 0"/></filter>
+<pattern id="paper" width="180" height="180" patternUnits="userSpaceOnUse"><rect width="180" height="180" fill="#e9dfbd"/><path d="M0 32 Q45 20 90 38 T180 30 M0 130 Q60 110 110 140 T180 128" fill="none" stroke="#c9b98e" stroke-opacity=".18"/></pattern>
+</defs>
+<rect width="1400" height="900" fill="url(#paper)"/><rect width="1400" height="900" filter="url(#rough)" opacity=".14"/>
+<g id="coast" fill="#e5d8b1" stroke="#65563d" stroke-width="4">
+<path d="M0 0H1400V900H0Z M95 95 Q155 28 260 65 Q330 92 390 45 Q490 10 565 75 Q635 125 720 70 Q810 20 900 75 Q1010 100 1060 40 Q1180 0 1260 85 Q1335 150 1280 240 Q1240 315 1320 370 Q1380 440 1300 520 Q1250 590 1310 670 Q1350 760 1260 800 Q1160 840 1090 790 Q1010 740 940 805 Q850 875 760 820 Q680 770 600 835 Q510 900 420 835 Q340 780 250 840 Q160 900 90 820 Q30 740 85 650 Q130 560 55 490 Q-10 410 65 330 Q120 250 65 190 Q25 135 95 95Z" fill="#e9dfbd"/>
+</g>
+<g id="relief" opacity=".8" fill="none" stroke="#77694d" stroke-width="1.5">
+<path d="M150 190q80 -80 150 0t130 0 120 0 120 0M160 205q80 -80 150 0t130 0 120 0M930 150q70 -70 130 0t120 0M950 165q70 -70 130 0t120 0M150 700q80 -70 150 0t130 0 120 0M160 715q80 -70 150 0t130 0"/>
+</g><g id="decor"></g><g id="regions"></g><g id="markers"></g><g id="labels"></g><g id="draft"></g>
+</svg><div id="toast"></div></section>
+<aside class="right"><h2>Свойства объекта</h2><div id="properties"><p class="hint">Выберите феод или поселение на карте, чтобы редактировать его.</p></div><div style="margin-top:22px;border-top:1px solid var(--line);padding-top:12px"><h3>Подсказка</h3><p class="hint">Чтобы создать феод, выберите инструмент «Феод» и обведите территорию кликами по карте. Завершите двойным щелчком.</p><p class="hint">Чтобы поставить замок, город или деревню, выберите инструмент и щёлкните в нужном месте.</p></div></aside>
+</main>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), svg=$('#map'), NS='http://www.w3.org/2000/svg';
+let state={regions:[],markers:[],next:1},tool='select',selected=null,drawing=[],view={x:0,y:0,w:1400,h:900},drag=null,pan=null;
+const palette=['#c7a65a','#8cae70','#b87968','#8b9db7','#a68ab1','#d18d4e','#78aaa0','#c7b77d'];
+function id(){return state.next++} function toast(t){let e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1900)}
+function el(tag,attrs={},parent){let e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(parent)parent.append(e);return e}
+function point(evt){let p=svg.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;let q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function text(parent,x,y,str,size=22,anchor='middle'){let t=el('text',{x,y,'text-anchor':anchor,'font-size':size,class:'map-label'},parent);t.textContent=str;return t}
+function drawDecor(){let g=$('#decor');g.innerHTML='';let seed=123456;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+for(let i=0;i<34;i++){let x=35+rnd()*1320,y=35+rnd()*820;if(i%2===0){for(let j=0;j<5;j++){let xx=x+(rnd()-.5)*60,yy=y+(rnd()-.5)*35;el('path',{d:`M${xx-9} ${yy+10} l9 -22 9 22 -9 -5Z M${xx} ${yy-12}v25`,fill:'#81775f',stroke:'#5b503c','stroke-width':1,opacity:.65},g)}}else{for(let j=0;j<7;j++){let xx=x+(rnd()-.5)*55,yy=y+(rnd()-.5)*35;el('circle',{cx:xx,cy:yy,r:4+rnd()*5,fill:'none',stroke:'#7b795c','stroke-width':1,opacity:.65},g);el('path',{d:`M${xx} ${yy+4}v12`,stroke:'#7b795c',opacity:.65},g)}}}
+}
+function render(){['regions','markers','labels'].forEach(k=>$('#'+k).innerHTML='');state.regions.forEach(r=>{let p=el('polygon',{points:r.points.map(p=>p.x+','+p.y).join(' '),fill:r.color,class:'region'+(selected?.kind==='region'&&selected.id===r.id?' selected':''),'data-id':r.id},$('#regions'));p.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select'){select('region',r.id)}});let c=r.points.reduce((a,p)=>({x:a.x+p.x/r.points.length,y:a.y+p.y/r.points.length}),{x:0,y:0});text($('#labels'),c.x,c.y,r.name,23)}
+);
+state.markers.forEach(m=>{let g=el('g',{transform:`translate(${m.x} ${m.y})`,class:'marker'+(selected?.kind==='marker'&&selected.id===m.id?' selected':''),'data-id':m.id},$('#markers'));let sym={castle:'♜',city:'▦',village:'⌂',tree:'♣',mountain:'▲',river:'〰'}[m.type]||'•';text(g,0,7,sym,31);text($('#labels'),m.x,m.y+29,m.name,17);g.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select'){select('marker',m.id);drag={kind:'marker',id:m.id,p:point(e)}}})});
+applyLayers();lists();props()}
+function applyLayers(){$('#relief').style.display=$('#showRelief').checked?'':'none';$('#decor').style.display=$('#showRelief').checked?'':'none';$('#labels').style.display=$('#showNames').checked?'':'none'}
+function lists(){let a=$('#regionList');a.innerHTML=state.regions.length?'':'<div class="empty">Пока нет феодов</div>';state.regions.forEach(r=>{let d=document.createElement('div');d.className='legend-item';d.innerHTML='<span class="swatch" style="background:'+r.color+'"></span>'+esc(r.name);d.onclick=()=>select('region',r.id);a.append(d)});let b=$('#markerList');b.innerHTML=state.markers.length?'':'<div class="empty">Пока нет объектов</div>';state.markers.forEach(m=>{let d=document.createElement('div');d.className='legend-item';d.textContent=({castle:'♜',city:'▦',village:'⌂',tree:'♣',mountain:'▲',river:'〰'}[m.type]||'•')+' '+m.name;d.onclick=()=>select('marker',m.id);b.append(d)})}
+function get(){return selected?.kind==='region'?state.regions.find(x=>x.id===selected.id):selected?.kind==='marker'?state.markers.find(x=>x.id===selected.id):null}
+function select(kind,id){selected={kind,id};render()}
+function props(){let o=get(),p=$('#properties');if(!o){p.innerHTML='<p class="hint">Выберите феод или поселение на карте, чтобы редактировать его.</p>';return}p.innerHTML=`<div class="field"><label>Название</label><input id="objName" value="${esc(o.name)}"></div><div class="field"><label>Цвет</label><input type="color" id="objColor" value="${o.color||'#a77b35'}"></div><div class="field"><label>Описание</label><textarea id="objDesc">${esc(o.desc||'')}</textarea></div><div class="field"><label>Тип объекта</label><div>${selected.kind==='region'?'Феод':({castle:'Замок',city:'Город',village:'Деревня',tree:'Лес',mountain:'Горы',river:'Река'}[o.type])}</div></div><button class="light" id="deleteObj" style="width:100%;margin-top:8px">Удалить объект</button>`;
+$('#objName').oninput=e=>{o.name=e.target.value;render()};$('#objColor').oninput=e=>{o.color=e.target.value;render()};$('#objDesc').oninput=e=>o.desc=e.target.value;$('#deleteObj').onclick=()=>{if(selected.kind==='region')state.regions=state.regions.filter(x=>x.id!==o.id);else state.markers=state.markers.filter(x=>x.id!==o.id);selected=null;render();toast('Объект удалён')}}
+function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));svg.classList.toggle('drawing',t==='region');$('#toolHint').textContent=t==='region'?'Обводите территорию кликами. Двойной щелчок завершает феод.':t==='select'?'Выбирайте и перемещайте объекты на карте.':'Щёлкните по карте, чтобы разместить объект.'}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+svg.addEventListener('pointerdown',e=>{if(e.target.closest('.region,.marker'))return;let p=point(e);if(tool==='region'){drawing.push(p);drawDraft();return}if(tool!=='select'){let t=tool,n={castle:'Новый замок',city:'Новый город',village:'Новая деревня',tree:'Лес',mountain:'Горный хребет',river:'Река'}[t];let m={id:id(),type:t,name:n,x:p.x,y:p.y,color:'#a77b35',desc:''};state.markers.push(m);select('marker',m.id);render();return}pan={x:e.clientX,y:e.clientY,v:{...view}};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{if(drag){let p=point(e),m=state.markers.find(x=>x.id===drag.id);if(m){m.x=p.x;m.y=p.y;render()}return}if(pan){let dx=(e.clientX-pan.x)*view.w/svg.clientWidth,dy=(e.clientY-pan.y)*view.h/svg.clientHeight;view.x=pan.v.x-dx;view.y=pan.v.y-dy;updateView()}});
+svg.addEventListener('pointerup',()=>{drag=null;pan=null});
+svg.addEventListener('dblclick',e=>{if(tool!=='region'||drawing.length<3)return;e.preventDefault();let pts=drawing.slice(0,-1);if(pts.length<3)pts=drawing;let r={id:id(),name:'Новый феод',color:palette[state.regions.length%palette.length],points:pts,desc:''};state.regions.push(r);drawing=[];$('#draft').innerHTML='';select('region',r.id);render();toast('Феод создан — измените его название и цвет')});
+function drawDraft(){let g=$('#draft');g.innerHTML='';if(drawing.length){el('polyline',{points:drawing.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#8c5425','stroke-width':3,'stroke-dasharray':'7 5'},g);drawing.forEach(p=>el('circle',{cx:p.x,cy:p.y,r:5,fill:'#fff0c8',stroke:'#754c26','stroke-width':2},g))}}
+function updateView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
+svg.addEventListener('wheel',e=>{e.preventDefault();let factor=e.deltaY>0?1.12:.89;view.w=Math.min(2200,Math.max(420,view.w*factor));view.h=view.w*900/1400;updateView()},{passive:false});
+$('#zoomIn').onclick=()=>{view.w*=.82;view.h=view.w*900/1400;updateView()};$('#zoomOut').onclick=()=>{view.w*=1.22;view.h=view.w*900/1400;updateView()};$('#homeView').onclick=()=>{view={x:0,y:0,w:1400,h:900};updateView()};
+$('#showRelief').onchange=applyLayers;$('#showNames').onchange=applyLayers;
+function save(){localStorage.setItem('fantasy-feudal-map',JSON.stringify(state));toast('Карта сохранена в этом браузере')}
+$('#saveBtn').onclick=save;$('#exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fantasy-world.json';a.click();URL.revokeObjectURL(a.href);toast('Файл карты экспортирован')};
+$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.regions)||!Array.isArray(d.markers))throw Error();state=d;selected=null;render();save();toast('Карта импортирована')}catch{toast('Не удалось прочитать файл карты')}};r.readAsText(f);e.target.value=''};
+$('#resetBtn').onclick=()=>{if(confirm('Создать новую карту? Текущие несохранённые данные будут потеряны.')){state={regions:[],markers:[],next:1};selected=null;drawing=[];render();toast('Создана новая карта')}};
+$('#menuBtn').onclick=()=>$('#leftPanel').classList.toggle('open');
+try{let d=JSON.parse(localStorage.getItem('fantasy-feudal-map'));if(d&&Array.isArray(d.regions)&&Array.isArray(d.markers))state=d}catch{}
+drawDecor();render();setTool('select');
+})();
+</script>
+</body></html>
