@@ -18,7 +18,7 @@ h3{font:15px Marcellus,serif;margin:20px 0 8px}.hint{font-size:14px;color:#74664
 .field{margin:11px 0}.field label{display:block;font-size:14px;color:#716146;margin-bottom:4px}input,textarea,select{width:100%;padding:8px;border:1px solid #b9a982;background:#f8efd5;color:#33291d;font:16px Georgia;border-radius:2px}input[type=color]{height:38px;padding:3px}textarea{min-height:74px;resize:vertical}
 #mapwrap{position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 45%,#88aaa4 0%,#638d8e 60%,#456f77 100%)}svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}svg.drawing{cursor:crosshair}svg:active{cursor:grabbing}
 .map-label{font-family:'Cormorant Garamond',Georgia,serif;fill:#3a3023;paint-order:stroke;stroke:#e8dcb9;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
-.region{stroke:#44392b;stroke-width:2.5;stroke-linejoin:round;fill-opacity:.72;cursor:pointer}.region.selected{stroke:#fff1b7;stroke-width:5;filter:drop-shadow(0 0 4px #72552b)}
+.region{stroke:#44392b;stroke-width:2.5;stroke-linejoin:round;fill-opacity:.72;cursor:pointer}.region.border-dashed{stroke-dasharray:12 8}.region.border-double{stroke-width:6;paint-order:stroke fill;stroke-dasharray:none}.region.border-dotted{stroke-dasharray:2 8;stroke-linecap:round}.vertex-handle{fill:#fff0bd;stroke:#654526;stroke-width:3;cursor:grab}.landmass{fill:#e9dfbd;stroke:#64543b;stroke-width:5;stroke-linejoin:round;cursor:pointer}.landmass.selected{stroke:#f2c65d;stroke-width:8}.region.selected{stroke:#fff1b7;stroke-width:5;filter:drop-shadow(0 0 4px #72552b)}
 .marker{cursor:pointer}.marker.selected{filter:drop-shadow(0 0 5px #fff)}.feature{pointer-events:stroke;cursor:pointer}.label-text{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;letter-spacing:1px;paint-order:stroke;stroke:#f2e7c7;stroke-width:4px;stroke-linejoin:round;cursor:move}
 #toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#29251eea;color:#f0e2bd;padding:9px 16px;border:1px solid #947b4e;border-radius:3px;opacity:0;transition:.2s;pointer-events:none}
 #toast.show{opacity:1}.legend-item{display:flex;align-items:center;gap:8px;padding:6px 3px;border-bottom:1px solid #d5c7a2;cursor:pointer;font-size:16px}.swatch{width:13px;height:13px;border:1px solid #59472c;flex:none}.empty{font-size:14px;color:#88795e;font-style:italic;padding:8px 0}
@@ -33,14 +33,14 @@ h3{font:15px Marcellus,serif;margin:20px 0 8px}.hint{font-size:14px;color:#74664
 <header><div class="brand">ХРОНИКИ КОРОЛЕВСТВ<small>АТЛАС ИЗВЕСТНОГО МИРА</small></div><div class="actions"><button id="menuBtn" class="hide-mobile">☰ Инструменты</button><button id="saveBtn">Сохранить</button><button id="exportBtn" class="hide-mobile">Экспорт</button><label class="filebtn hide-mobile" for="file">Импорт</label><input id="file" type="file" accept=".json,application/json"><button id="resetBtn" class="hide-mobile">Новая карта</button></div></header>
 <main>
 <aside class="left" id="leftPanel"><h2>Инструменты</h2><div class="tools">
-<button data-tool="select" class="active">↖ Выбор</button><button data-tool="region">⬡ Феод</button>
+<button data-tool="select" class="active">↖ Выбор</button><button data-tool="region">⬡ Феод</button><button data-tool="vertices">✥ Узлы границ</button><button data-tool="coast">〰 Береговая линия</button><button data-tool="island">◉ Остров</button>
 <button data-tool="castle">♜ Замок</button><button data-tool="city">▦ Город</button>
 <button data-tool="village">⌂ Деревня</button><button data-tool="label">T Надпись</button>
 <button data-tool="river">〰 Рисовать реку</button><button data-tool="lake">◒ Озеро</button>
 <button data-tool="forest">♣ Рисовать лес</button><button data-tool="mountain">▲ Хребет</button>
 <button data-tool="marsh">♧ Болото</button><button data-tool="road">⌁ Дорога</button>
 </div><p class="hint" id="toolHint">Выберите объект на карте, чтобы изменить его свойства. Перетаскивайте объекты мышью.</p>
-<h3>Слои карты</h3><div class="field"><label><input type="checkbox" id="showRelief" checked style="width:auto"> Рельеф и декор</label></div><div class="field"><label><input type="checkbox" id="showNames" checked style="width:auto"> Названия</label></div>
+<h3>Слои карты</h3><div id="layerManager"></div><div class="field"><button id="addLayer" class="light" style="width:100%">＋ Новый слой</button></div><div class="field"><label>Активный слой</label><select id="activeLayer"></select></div><div class="field"><label><input type="checkbox" id="showRelief" checked style="width:auto"> Рельеф и декор</label></div><div class="field"><label><input type="checkbox" id="showNames" checked style="width:auto"> Названия</label></div>
 <h3>Феоды</h3><div id="regionList" class="empty">Пока нет феодов</div>
 <h3>Населённые пункты</h3><div id="markerList" class="empty">Пока нет объектов</div><h3>География</h3><div id="featureList" class="empty">Пока нет объектов</div><h3>Надписи</h3><div id="labelList" class="empty">Пока нет надписей</div></aside>
 <section id="mapwrap"><div id="maptitle">ЗЕМЛИ СЕМИ КОРОЛЕВСТВ</div><div id="maptools"><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="homeView">⌂</button></div>
@@ -144,10 +144,10 @@ $('#zoomIn').onclick=()=>{view.w*=.82;view.h=view.w*900/1400;updateView()};$('#z
 $('#showRelief').onchange=applyLayers;$('#showNames').onchange=applyLayers;
 function save(){localStorage.setItem('fantasy-feudal-map',JSON.stringify(state));toast('Карта сохранена в этом браузере')}
 $('#saveBtn').onclick=save;$('#exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fantasy-world.json';a.click();URL.revokeObjectURL(a.href);toast('Файл карты экспортирован')};
-$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.regions)||!Array.isArray(d.markers))throw Error();state={regions:d.regions,markers:d.markers,features:d.features||[],labels:d.labels||[],next:d.next||1};selected=null;render();save();toast('Карта импортирована')}catch{toast('Не удалось прочитать файл карты')}};r.readAsText(f);e.target.value=''};
-$('#resetBtn').onclick=()=>{if(confirm('Создать новую карту? Текущие несохранённые данные будут потеряны.')){state={regions:[],markers:[],features:[],labels:[],next:1};selected=null;drawing=[];render();toast('Создана новая карта')}};
+$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.regions)||!Array.isArray(d.markers))throw Error();state={...d,regions:d.regions,markers:d.markers,features:d.features||[],labels:d.labels||[],landmasses:d.landmasses||[],layers:d.layers||state.layers,next:d.next||1};selected=null;render();save();toast('Карта импортирована')}catch{toast('Не удалось прочитать файл карты')}};r.readAsText(f);e.target.value=''};
+$('#resetBtn').onclick=()=>{if(confirm('Создать новую карту? Текущие несохранённые данные будут потеряны.')){state={regions:[],markers:[],features:[],labels:[],landmasses:[],layers:state.layers,next:1};selected=null;drawing=[];render();toast('Создана новая карта')}};
 $('#menuBtn').onclick=()=>$('#leftPanel').classList.toggle('open');
-try{let d=JSON.parse(localStorage.getItem('fantasy-feudal-map'));if(d&&Array.isArray(d.regions)&&Array.isArray(d.markers))state={regions:d.regions,markers:d.markers,features:d.features||[],labels:d.labels||[],next:d.next||1}}catch{}
+try{let d=JSON.parse(localStorage.getItem('fantasy-feudal-map'));if(d&&Array.isArray(d.regions)&&Array.isArray(d.markers))state={...d,regions:d.regions,markers:d.markers,features:d.features||[],labels:d.labels||[],landmasses:d.landmasses||[],layers:d.layers||state.layers,next:d.next||1}}catch{}
 
 /* Freehand geography and independent cartographic labels. */
 state.features=state.features||[];state.labels=state.labels||[];
@@ -221,6 +221,91 @@ function addWideRelief(){
  [[1650,280,18],[1900,450,20],[2150,720,17],[1650,1120,15],[850,1450,14]].forEach(a=>{for(let i=0;i<a[2];i++){let x=a[0]+(rnd()-.5)*210,y=a[1]+(rnd()-.5)*90,h=22+rnd()*28;let p=document.createElementNS(NS,'path');p.setAttribute('d','M'+(x-18)+' '+(y+12)+' l18 -'+h+' 18 '+h+' Z');p.setAttribute('fill','#aaa18a');p.setAttribute('stroke','#655843');p.setAttribute('stroke-width','1.4');g.append(p);let snow=document.createElementNS(NS,'path');snow.setAttribute('d','M'+x+' '+(y-h)+' l-6 13 6 -3 6 3 Z');snow.setAttribute('fill','#fff8e6');g.append(snow)}});
  [[1670,650],[2110,1080],[1480,1360]].forEach(a=>{for(let i=0;i<35;i++){let x=a[0]+(rnd()-.5)*180,y=a[1]+(rnd()-.5)*130,c=document.createElementNS(NS,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',5+rnd()*6);c.setAttribute('fill',i%2?'#4e8658':'#719b65');c.setAttribute('stroke','#385e43');c.setAttribute('stroke-width','1.3');g.append(c)}});
 }
+
+/* Advanced atlas: editable coastlines, islands, feudal vertices and map layers. */
+state.landmasses=state.landmasses||[];
+state.layers=state.layers||[
+ {id:'base',name:'Базовая карта',visible:true},
+ {id:'politics',name:'Феоды и границы',visible:true},
+ {id:'geography',name:'География',visible:true},
+ {id:'settlements',name:'Поселения',visible:true},
+ {id:'lettering',name:'Надписи',visible:true}
+];
+let activeLayer='geography',vertexDrag=null,coastStroke=null,selectedLand=null;
+const landRoot=document.getElementById('landmasses');
+const baseRender=render;
+function drawAdvanced(){
+ landRoot.innerHTML='';
+ state.landmasses.forEach(l=>{
+  let d='M'+l.points.map(p=>p.x+' '+p.y).join(' L')+' Z';
+  let p=el('path',{d,class:'landmass'+(selectedLand===l.id?' selected':''),fill:l.color||'#e9dfbd','data-land':l.id},landRoot);
+  p.addEventListener('pointerdown',e=>{if(tool==='select'){e.stopPropagation();selectedLand=l.id;render();}});
+ });
+ document.querySelectorAll('#regions .region').forEach(path=>{
+  let r=state.regions.find(x=>String(x.id)===path.dataset.id);if(!r)return;
+  path.classList.add('border-'+(r.borderStyle||'solid'));
+  if(tool==='vertices'&&selected?.kind==='region'&&selected.id===r.id){
+   r.points.forEach((v,i)=>{let c=el('circle',{cx:v.x,cy:v.y,r:9,class:'vertex-handle','data-vertex':i},document.getElementById('regions'));c.addEventListener('pointerdown',e=>{e.stopPropagation();vertexDrag={region:r,index:i};svg.setPointerCapture(e.pointerId)});});
+  }
+ });
+}
+render=function(){baseRender();drawAdvanced();drawLayerManager();};
+function drawLayerManager(){
+ const root=document.getElementById('layerManager');if(!root)return;root.innerHTML='';
+ state.layers.forEach(layer=>{
+  let row=document.createElement('div');row.className='legend-item';
+  let cb=document.createElement('input');cb.type='checkbox';cb.checked=layer.visible!==false;cb.style.width='auto';
+  cb.onchange=()=>{layer.visible=cb.checked;applyLayerVisibility();persist()};
+  let label=document.createElement('span');label.textContent=layer.name;label.style.flex='1';
+  row.append(cb,label);root.append(row);
+ });
+ let sel=document.getElementById('activeLayer');if(sel){let val=activeLayer;sel.innerHTML='';state.layers.forEach(l=>{let o=document.createElement('option');o.value=l.id;o.textContent=l.name;sel.append(o)});sel.value=state.layers.some(l=>l.id===val)?val:state.layers[0].id;activeLayer=sel.value;}
+}
+function applyLayerVisibility(){
+ const visible=id=>state.layers.find(l=>l.id===id)?.visible!==false;
+ document.getElementById('regions').style.display=visible('politics')?'':'none';
+ document.getElementById('features').style.display=visible('geography')?'':'none';
+ document.getElementById('landmasses').style.display=visible('geography')?'':'none';
+ document.getElementById('markers').style.display=visible('settlements')?'':'none';
+ document.getElementById('labels').style.display=visible('lettering')?'':'none';
+ document.getElementById('decor').style.display=visible('base')?'':'none';
+}
+function persist(){try{localStorage.setItem('fantasy-feudal-map',JSON.stringify(state))}catch(e){}}
+document.getElementById('addLayer').onclick=()=>{
+ let name=prompt('Название нового слоя:','Новый слой');if(!name?.trim())return;
+ let id='layer-'+Date.now();state.layers.push({id,name:name.trim(),visible:true});activeLayer=id;drawLayerManager();persist();toast('Слой создан');
+};
+document.getElementById('activeLayer').onchange=e=>activeLayer=e.target.value;
+function advancedToolHelp(){
+ if(tool==='vertices')document.getElementById('toolHint').textContent='Выберите феод, затем перетаскивайте светлые точки, чтобы менять форму границы.';
+ if(tool==='coast')document.getElementById('toolHint').textContent='Зажмите мышь и обведите береговую линию. Контур материка замкнётся автоматически.';
+ if(tool==='island')document.getElementById('toolHint').textContent='Нарисуйте контур острова свободной линией. Отпустите мышь для создания острова.';
+}
+const previousSetTool=setTool;
+setTool=function(t){previousSetTool(t);advancedToolHelp();};
+const previousSvgDown=svg.onpointerdown;
+svg.addEventListener('pointerdown',e=>{
+ if(tool==='vertices'){e.stopImmediatePropagation();if(selected?.kind!=='region'){toast('Сначала выберите феод');return;}let r=state.regions.find(x=>x.id===selected.id);if(!r)return;let p=point(e),best=-1,dist=Infinity;r.points.forEach((v,i)=>{let d=Math.hypot(v.x-p.x,v.y-p.y);if(d<dist){dist=d;best=i}});if(dist<36){vertexDrag={region:r,index:best};svg.setPointerCapture(e.pointerId)}return;}
+ if(tool==='coast'||tool==='island'){e.stopImmediatePropagation();coastStroke={type:tool,points:[point(e)]};svg.setPointerCapture(e.pointerId);return;}
+},true);
+svg.addEventListener('pointermove',e=>{
+ if(vertexDrag){let p=point(e);vertexDrag.region.points[vertexDrag.index]=p;render();return;}
+ if(coastStroke){let p=point(e),last=coastStroke.points.at(-1);if(Math.hypot(p.x-last.x,p.y-last.y)>7)coastStroke.points.push(p);let d='M'+coastStroke.points.map(v=>v.x+' '+v.y).join(' L');let root=document.getElementById('draft');root.innerHTML='';el('path',{d,fill:'none',stroke:'#fff0b0','stroke-width':5,'stroke-dasharray':'8 5'},root);}
+},true);
+function finishAdvanced(){
+ if(vertexDrag){vertexDrag=null;persist();return;}
+ if(!coastStroke)return;
+ let s=coastStroke;coastStroke=null;document.getElementById('draft').innerHTML='';
+ if(s.points.length<5){toast('Нужно нарисовать более длинный контур');return;}
+ let l={id:id(),name:s.type==='island'?'Новый остров':'Новый материк',type:s.type,points:s.points,color:'#e9dfbd',layerId:activeLayer};
+ state.landmasses.push(l);selectedLand=l.id;render();persist();toast(s.type==='island'?'Остров создан':'Береговая линия создана');
+}
+svg.addEventListener('pointerup',finishAdvanced,true);svg.addEventListener('pointercancel',finishAdvanced,true);
+const prevProps=props;
+props=function(){prevProps();if(!selected||selected.kind!=='region')return;let o=get(),root=document.getElementById('properties');let box=document.createElement('div');box.className='field';box.innerHTML='<label>Стиль границы</label><select id="borderStyle"><option value="solid">Сплошная</option><option value="dashed">Пунктирная</option><option value="dotted">Точечная</option><option value="double">Двойная</option></select>';root.insertBefore(box,root.querySelector('#deleteObj'));let s=box.querySelector('select');s.value=o.borderStyle||'solid';s.onchange=()=>{o.borderStyle=s.value;render();};};
+const prevGet=get;
+const prevDelete=props;
+
 drawDecor();addWideRelief();render();setTool('select');
 })();
 </script>
