@@ -48,8 +48,19 @@ h3{font:15px Marcellus,serif;margin:20px 0 8px}.hint{font-size:14px;color:#74664
 <pattern id="paper" width="180" height="180" patternUnits="userSpaceOnUse"><rect width="180" height="180" fill="#e9dfbd"/><path d="M0 32 Q45 20 90 38 T180 30 M0 130 Q60 110 110 140 T180 128" fill="none" stroke="#c9b98e" stroke-opacity=".18"/></pattern>
 </defs>
 <rect width="1400" height="900" fill="url(#paper)"/><rect width="1400" height="900" filter="url(#rough)" opacity=".14"/>
-<g id="coast" fill="#e5d8b1" stroke="#65563d" stroke-width="4">
-<path d="M0 0H1400V900H0Z M95 95 Q155 28 260 65 Q330 92 390 45 Q490 10 565 75 Q635 125 720 70 Q810 20 900 75 Q1010 100 1060 40 Q1180 0 1260 85 Q1335 150 1280 240 Q1240 315 1320 370 Q1380 440 1300 520 Q1250 590 1310 670 Q1350 760 1260 800 Q1160 840 1090 790 Q1010 740 940 805 Q850 875 760 820 Q680 770 600 835 Q510 900 420 835 Q340 780 250 840 Q160 900 90 820 Q30 740 85 650 Q130 560 55 490 Q-10 410 65 330 Q120 250 65 190 Q25 135 95 95Z" fill="#e9dfbd"/>
+<g id="coast">
+<defs>
+<path id="continent" d="M112 112 C165 65 235 72 278 105 C330 135 360 95 410 80 C475 52 520 82 548 118 C580 151 620 136 660 106 C712 66 772 74 812 111 C858 151 902 134 944 101 C1000 60 1065 80 1095 119 C1132 163 1190 157 1230 195 C1274 237 1238 287 1274 326 C1318 375 1287 422 1245 455 C1200 492 1227 536 1260 570 C1300 612 1262 660 1218 676 C1170 694 1156 742 1114 773 C1065 809 1018 777 980 755 C929 724 887 752 846 790 C801 830 750 806 716 780 C671 744 628 770 588 805 C535 851 480 828 443 796 C398 756 354 775 315 805 C265 843 218 818 190 778 C157 732 178 688 144 651 C108 613 68 579 87 529 C103 484 75 447 52 409 C24 363 67 326 90 291 C118 248 78 213 87 175 C91 148 96 128 112 112Z"/>
+</defs>
+<rect width="1400" height="900" fill="#d8c99f"/>
+<path d="M0 0H1400V900H0Z" fill="#d8c99f"/>
+<use href="#continent" fill="none" stroke="#9c8b65" stroke-width="28" opacity=".55"/>
+<use href="#continent" fill="none" stroke="#f0e5c4" stroke-width="20"/>
+<use href="#continent" fill="none" stroke="#9c8b65" stroke-width="12" opacity=".65"/>
+<use href="#continent" fill="#e9dfbd" stroke="#544832" stroke-width="2.5"/>
+<path d="M0 145 Q38 110 64 148 T85 224 M0 750 Q52 720 70 760 T95 850 M1330 20 Q1295 65 1350 98 T1400 140 M1305 830 Q1355 790 1400 825" fill="none" stroke="#6b5c42" stroke-width="2"/>
+<path d="M18 146 Q56 115 77 151 M16 752 Q53 732 78 766 M1338 31 Q1310 66 1360 91" fill="none" stroke="#f0e5c4" stroke-width="3"/>
+<path d="M260 28 Q298 8 328 36 Q350 60 322 78 Q288 91 267 67Z M1040 850 Q1080 815 1125 842 Q1150 866 1117 888 L1055 888Z M1360 400 Q1382 372 1400 392 L1400 455 Q1373 453 1360 430Z" fill="#e9dfbd" stroke="#65563d" stroke-width="2"/>
 </g>
 <g id="relief" opacity=".8" fill="none" stroke="#77694d" stroke-width="1.5">
 <path d="M150 190q80 -80 150 0t130 0 120 0 120 0M160 205q80 -80 150 0t130 0 120 0M930 150q70 -70 130 0t120 0M950 165q70 -70 130 0t120 0M150 700q80 -70 150 0t130 0 120 0M160 715q80 -70 150 0t130 0"/>
@@ -67,12 +78,50 @@ function el(tag,attrs={},parent){let e=document.createElementNS(NS,tag);Object.e
 function point(evt){let p=svg.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;let q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function text(parent,x,y,str,size=22,anchor='middle'){let t=el('text',{x,y,'text-anchor':anchor,'font-size':size,class:'map-label'},parent);t.textContent=str;return t}
-function drawDecor(){let g=$('#decor');g.innerHTML='';let seed=123456;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-for(let i=0;i<34;i++){let x=35+rnd()*1320,y=35+rnd()*820;if(i%2===0){for(let j=0;j<5;j++){let xx=x+(rnd()-.5)*60,yy=y+(rnd()-.5)*35;el('path',{d:`M${xx-9} ${yy+10} l9 -22 9 22 -9 -5Z M${xx} ${yy-12}v25`,fill:'#81775f',stroke:'#5b503c','stroke-width':1,opacity:.65},g)}}else{for(let j=0;j<7;j++){let xx=x+(rnd()-.5)*55,yy=y+(rnd()-.5)*35;el('circle',{cx:xx,cy:yy,r:4+rnd()*5,fill:'none',stroke:'#7b795c','stroke-width':1,opacity:.65},g);el('path',{d:`M${xx} ${yy+4}v12`,stroke:'#7b795c',opacity:.65},g)}}}
+function drawDecor(){
+const g=$('#decor');g.innerHTML='';
+let seed=93821;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+function mountain(x,y,s=1){let h=25+rnd()*24,w=24+rnd()*22;el('path',{d:`M${x-w} ${y+13*s} L${x-3*s} ${y-h*s} L${x+4*s} ${y- h*.48*s} L${x+13*s} ${y-h*.82*s} L${x+w} ${y+13*s}Z`,fill:'#b9ad8b',stroke:'#655941','stroke-width':1.4},g);el('path',{d:`M${x-3*s} ${y-h*s} L${x-10*s} ${y-h*.48*s} L${x-2*s} ${y-h*.52*s} L${x+4*s} ${y-h*.48*s}Z`,fill:'#f1e8ce',stroke:'#8c7c5c','stroke-width':.8},g);el('path',{d:`M${x-15*s} ${y+7*s}l12 -${h*.5*s} 8 ${h*.22*s} 8 -${h*.32*s}`,fill:'none',stroke:'#7a6a4d','stroke-width':1,opacity:.8},g)}
+function pine(x,y,s=1){el('path',{d:`M${x} ${y-15*s}l-9 ${17*s}h6l-8 ${13*s}h22l-8 -${13*s}h6Z`,fill:'#879071',stroke:'#596044','stroke-width':1},g);el('path',{d:`M${x} ${y+13*s}v7`,stroke:'#66543a','stroke-width':1.5},g)}
+function oak(x,y,s=1){el('circle',{cx:x,cy:y-4*s,r:9*s,fill:'#b6b18a',stroke:'#74734f','stroke-width':1.2},g);el('circle',{cx:x-5*s,cy:y-8*s,r:6*s,fill:'#c4bd91',stroke:'#74734f','stroke-width':.8},g);el('path',{d:`M${x} ${y+3*s}v13`,stroke:'#6c583e','stroke-width':1.5},g)}
+// Mountain chains: individually drawn peaks with snow caps and foothill hatching.
+[[240,190,9],[470,145,12],[720,235,8],[1000,190,9],[1140,560,8],[310,700,10],[790,690,7]].forEach(([cx,cy,n])=>{for(let i=0;i<n;i++){let x=cx+(rnd()-.5)*190,y=cy+(rnd()-.5)*76;mountain(x,y,.65+rnd()*.8)}for(let j=0;j<12;j++){let x=cx+(rnd()-.5)*210,y=cy+35+rnd()*40;el('path',{d:`M${x} ${y}l-5 5m5 -5l5 5`,stroke:'#887a5b','stroke-width':.8,opacity:.55},g)}}); 
+// Forest groves, arranged in organic clusters.
+[[170,350,34],[430,360,27],[610,565,24],[1035,330,28],[1160,680,23],[250,790,24],[850,115,18]].forEach(([cx,cy,n])=>{for(let i=0;i<n;i++){let ang=rnd()*Math.PI*2,rad=Math.sqrt(rnd())*75;let x=cx+Math.cos(ang)*rad,y=cy+Math.sin(ang)*rad;pine(x,y,.55+rnd()*.55);if(i%3===0)oak(x+9,y+7,.6)}}); 
+// Rivers with tributaries and delicate banks.
+const rivers=[
+'M 170 80 C 210 160 185 215 245 280 S 270 390 350 440 S 400 560 480 620',
+'M 720 90 C 690 170 745 225 700 300 S 660 405 720 470 S 790 580 760 650',
+'M 1040 160 C 990 230 1040 280 980 345 S 940 420 1000 480',
+'M 350 520 C 410 500 450 530 480 620'
+];rivers.forEach(d=>{el('path',{d,fill:'none',stroke:'#8b987f','stroke-width':7,opacity:.35},g);el('path',{d,fill:'none',stroke:'#788e87','stroke-width':2.3},g);el('path',{d,fill:'none',stroke:'#e1e2c6','stroke-width':.8,'stroke-dasharray':'3 8'},g)});
+// Ocean wave engraving around the margins.
+for(let i=0;i<58;i++){let x=rnd()*1400,y=rnd()*900;if((x<65||x>1340||y<45||y>855)&&rnd()>.25){el('path',{d:`M${x} ${y}q8 -4 16 0t16 0`,fill:'none',stroke:'#958866','stroke-width':1,opacity:.45},g)}}
+// Compass rose and a restrained cartographic scale.
+let rose=el('g',{transform:'translate(1280 125)'},g);el('circle',{r:39,fill:'none',stroke:'#766344','stroke-width':1.4},rose);el('circle',{r:31,fill:'none',stroke:'#766344','stroke-width':.8},rose);for(let i=0;i<8;i++){let a=i*Math.PI/4,x=Math.sin(a)*27,y=-Math.cos(a)*27;el('path',{d:`M0 0L${x} ${y}L${Math.sin(a+.18)*7} ${-Math.cos(a+.18)*7}Z`,fill:i%2?'#9b8a64':'#55452f',stroke:'#55452f','stroke-width':.7},rose)}text(rose,0,-47,'N',15);text(rose,0,56,'✦',14);
+let scale=el('g',{transform:'translate(1120 855)'},g);el('path',{d:'M0 0h150m-150 -5v10m75 -5v10m75 -10v10',stroke:'#65563d','stroke-width':2},scale);text(scale,75,-12,'100 миль',13);
 }
-function render(){['regions','markers','labels'].forEach(k=>$('#'+k).innerHTML='');state.regions.forEach(r=>{let p=el('polygon',{points:r.points.map(p=>p.x+','+p.y).join(' '),fill:r.color,class:'region'+(selected?.kind==='region'&&selected.id===r.id?' selected':''),'data-id':r.id},$('#regions'));p.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select'){select('region',r.id)}});let c=r.points.reduce((a,p)=>({x:a.x+p.x/r.points.length,y:a.y+p.y/r.points.length}),{x:0,y:0});text($('#labels'),c.x,c.y,r.name,23)}
-);
-state.markers.forEach(m=>{let g=el('g',{transform:`translate(${m.x} ${m.y})`,class:'marker'+(selected?.kind==='marker'&&selected.id===m.id?' selected':''),'data-id':m.id},$('#markers'));let sym={castle:'♜',city:'▦',village:'⌂',tree:'♣',mountain:'▲',river:'〰'}[m.type]||'•';text(g,0,7,sym,31);text($('#labels'),m.x,m.y+29,m.name,17);g.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select'){select('marker',m.id);drag={kind:'marker',id:m.id,p:point(e)}}})});
+function smoothPolygon(points){if(points.length<3)return '';let d='';for(let i=0;i<points.length;i++){let p=points[i],n=points[(i+1)%points.length],mid={x:(p.x+n.x)/2,y:(p.y+n.y)/2};if(i===0)d=`M${mid.x} ${mid.y}`;d+=` Q${p.x} ${p.y} ${mid.x} ${mid.y}`}return d+' Z'}
+function drawMarker(g,m){
+const stroke='#51432e',fill='#e8dfbd';
+if(m.type==='castle'){
+el('path',{d:'M-19 10V-8h7v-8h7v8h10v-8h7v8h7v18Z',fill:'#b8a77d',stroke,'stroke-width':1.8},g);
+el('path',{d:'M-13 -8v-9h6v9 M7 -8v-9h6v9 M-4 10V0q4 -8 8 0v10',fill:'#e8dfbd',stroke,'stroke-width':1.5},g);
+el('path',{d:'M-21 -18h10m20 0h10',stroke},g);
+}else if(m.type==='city'){
+el('path',{d:'M-18 10V-10h36V10Z',fill:'#c9b991',stroke,'stroke-width':1.8},g);
+el('path',{d:'M-22 -10l22 -13 22 13Z',fill:'#9a7951',stroke,'stroke-width':1.5},g);
+for(let x=-11;x<=11;x+=11)for(let y=-4;y<=4;y+=8)el('rect',{x:x-2,y:y-2,width:4,height:5,fill},g);
+el('path',{d:'M-3 10V0h6v10',stroke,'stroke-width':1.5,fill:'none'},g);
+}else if(m.type==='village'){
+el('path',{d:'M-17 1L0 -14 17 1v11h-34Z',fill:'#b78a5a',stroke,'stroke-width':1.7},g);
+el('path',{d:'M-5 12V2h10v10',fill,stroke,'stroke-width':1.4},g);
+}else if(m.type==='tree'){for(let i=-1;i<=1;i++)pine(i*13,5+Math.abs(i)*3,.8)}
+else if(m.type==='mountain'){for(let i=-1;i<=1;i++)mountain(i*15,4+Math.abs(i)*3,.55)}
+else if(m.type==='river'){el('path',{d:'M-22 -3q12 -14 22 0t22 0M-22 5q12 -14 22 0t22 0',fill:'none',stroke:'#617f82','stroke-width':3},g)}
+}
+function render(){['regions','markers','labels'].forEach(k=>$('#'+k).innerHTML='');state.regions.forEach(r=>{let path=el('path',{d:smoothPolygon(r.points),fill:r.color,class:'region'+(selected?.kind==='region'&&selected.id===r.id?' selected':''),'data-id':r.id},$('#regions'));path.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select')select('region',r.id)});let c=r.points.reduce((a,p)=>({x:a.x+p.x/r.points.length,y:a.y+p.y/r.points.length}),{x:0,y:0});let crest=el('g',{transform:`translate(${c.x} ${c.y-22})`},$('#labels'));el('path',{d:'M-10 -12h20v13q0 12 -10 18q-10 -6 -10 -18Z',fill:'#eadcb8',stroke:'#51432e','stroke-width':1.4},crest);text(crest,0,4,(r.name||'Ф').trim().slice(0,1).toUpperCase(),14);text($('#labels'),c.x,c.y+19,r.name,22)});
+state.markers.forEach(m=>{let g=el('g',{transform:`translate(${m.x} ${m.y})`,class:'marker'+(selected?.kind==='marker'&&selected.id===m.id?' selected':''),'data-id':m.id},$('#markers'));drawMarker(g,m);g.addEventListener('pointerdown',e=>{e.stopPropagation();if(tool==='select'){select('marker',m.id);drag={kind:'marker',id:m.id,p:point(e)}}});text($('#labels'),m.x,m.y+34,m.name,17)});
 applyLayers();lists();props()}
 function applyLayers(){$('#relief').style.display=$('#showRelief').checked?'':'none';$('#decor').style.display=$('#showRelief').checked?'':'none';$('#labels').style.display=$('#showNames').checked?'':'none'}
 function lists(){let a=$('#regionList');a.innerHTML=state.regions.length?'':'<div class="empty">Пока нет феодов</div>';state.regions.forEach(r=>{let d=document.createElement('div');d.className='legend-item';d.innerHTML='<span class="swatch" style="background:'+r.color+'"></span>'+esc(r.name);d.onclick=()=>select('region',r.id);a.append(d)});let b=$('#markerList');b.innerHTML=state.markers.length?'':'<div class="empty">Пока нет объектов</div>';state.markers.forEach(m=>{let d=document.createElement('div');d.className='legend-item';d.textContent=({castle:'♜',city:'▦',village:'⌂',tree:'♣',mountain:'▲',river:'〰'}[m.type]||'•')+' '+m.name;d.onclick=()=>select('marker',m.id);b.append(d)})}
