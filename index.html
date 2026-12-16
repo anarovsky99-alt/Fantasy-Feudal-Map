@@ -16,10 +16,10 @@ h2{font:15px Marcellus,serif;letter-spacing:1.5px;text-transform:uppercase;borde
 h3{font:15px Marcellus,serif;margin:20px 0 8px}.hint{font-size:14px;color:#74664d;line-height:1.35}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button{background:#ded0a9;color:#403522;border-color:#b7a57c;text-align:left;padding:10px 8px}.tools button.active{background:#876633;color:#fff}
 .field{margin:11px 0}.field label{display:block;font-size:14px;color:#716146;margin-bottom:4px}input,textarea,select{width:100%;padding:8px;border:1px solid #b9a982;background:#f8efd5;color:#33291d;font:16px Georgia;border-radius:2px}input[type=color]{height:38px;padding:3px}textarea{min-height:74px;resize:vertical}
-#mapwrap{position:relative;overflow:hidden;background:#d9c99b}svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}svg.drawing{cursor:crosshair}svg:active{cursor:grabbing}
+#mapwrap{position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 45%,#88aaa4 0%,#638d8e 60%,#456f77 100%)}svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}svg.drawing{cursor:crosshair}svg:active{cursor:grabbing}
 .map-label{font-family:'Cormorant Garamond',Georgia,serif;fill:#3a3023;paint-order:stroke;stroke:#e8dcb9;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 .region{stroke:#44392b;stroke-width:2.5;stroke-linejoin:round;fill-opacity:.72;cursor:pointer}.region.selected{stroke:#fff1b7;stroke-width:5;filter:drop-shadow(0 0 4px #72552b)}
-.marker{cursor:pointer}.marker.selected{filter:drop-shadow(0 0 5px #fff)}
+.marker{cursor:pointer}.marker.selected{filter:drop-shadow(0 0 5px #fff)}.feature{pointer-events:stroke;cursor:pointer}.label-text{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;letter-spacing:1px;paint-order:stroke;stroke:#f2e7c7;stroke-width:4px;stroke-linejoin:round;cursor:move}
 #toast{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#29251eea;color:#f0e2bd;padding:9px 16px;border:1px solid #947b4e;border-radius:3px;opacity:0;transition:.2s;pointer-events:none}
 #toast.show{opacity:1}.legend-item{display:flex;align-items:center;gap:8px;padding:6px 3px;border-bottom:1px solid #d5c7a2;cursor:pointer;font-size:16px}.swatch{width:13px;height:13px;border:1px solid #59472c;flex:none}.empty{font-size:14px;color:#88795e;font-style:italic;padding:8px 0}
 #maptitle{position:absolute;top:17px;left:50%;transform:translateX(-50%);font:20px Marcellus,serif;letter-spacing:3px;color:#59472e;text-shadow:0 1px #fff4d3;pointer-events:none;white-space:nowrap}
@@ -35,43 +35,45 @@ h3{font:15px Marcellus,serif;margin:20px 0 8px}.hint{font-size:14px;color:#74664
 <aside class="left" id="leftPanel"><h2>Инструменты</h2><div class="tools">
 <button data-tool="select" class="active">↖ Выбор</button><button data-tool="region">⬡ Феод</button>
 <button data-tool="castle">♜ Замок</button><button data-tool="city">▦ Город</button>
-<button data-tool="village">⌂ Деревня</button><button data-tool="tree">♣ Лес</button>
-<button data-tool="mountain">▲ Горы</button><button data-tool="river">〰 Река</button>
+<button data-tool="village">⌂ Деревня</button><button data-tool="label">T Надпись</button>
+<button data-tool="river">〰 Рисовать реку</button><button data-tool="lake">◒ Озеро</button>
+<button data-tool="forest">♣ Рисовать лес</button><button data-tool="mountain">▲ Хребет</button>
+<button data-tool="marsh">♧ Болото</button><button data-tool="road">⌁ Дорога</button>
 </div><p class="hint" id="toolHint">Выберите объект на карте, чтобы изменить его свойства. Перетаскивайте объекты мышью.</p>
 <h3>Слои карты</h3><div class="field"><label><input type="checkbox" id="showRelief" checked style="width:auto"> Рельеф и декор</label></div><div class="field"><label><input type="checkbox" id="showNames" checked style="width:auto"> Названия</label></div>
 <h3>Феоды</h3><div id="regionList" class="empty">Пока нет феодов</div>
-<h3>Населённые пункты</h3><div id="markerList" class="empty">Пока нет объектов</div></aside>
+<h3>Населённые пункты</h3><div id="markerList" class="empty">Пока нет объектов</div><h3>География</h3><div id="featureList" class="empty">Пока нет объектов</div><h3>Надписи</h3><div id="labelList" class="empty">Пока нет надписей</div></aside>
 <section id="mapwrap"><div id="maptitle">ЗЕМЛИ СЕМИ КОРОЛЕВСТВ</div><div id="maptools"><button id="zoomIn">＋</button><button id="zoomOut">−</button><button id="homeView">⌂</button></div>
-<svg id="map" viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg" aria-label="Интерактивная фэнтези-карта">
+<svg id="map" viewBox="0 0 2400 1600" xmlns="http://www.w3.org/2000/svg" aria-label="Интерактивная фэнтези-карта">
 <defs>
 <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="12"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .22 0 0 0 .12 0"/></filter>
 <pattern id="paper" width="180" height="180" patternUnits="userSpaceOnUse"><rect width="180" height="180" fill="#e9dfbd"/><path d="M0 32 Q45 20 90 38 T180 30 M0 130 Q60 110 110 140 T180 128" fill="none" stroke="#c9b98e" stroke-opacity=".18"/></pattern>
 </defs>
-<rect width="1400" height="900" fill="url(#paper)"/><rect width="1400" height="900" filter="url(#rough)" opacity=".14"/>
+<defs><linearGradient id="ocean" x2="0" y2="1"><stop stop-color="#83aaa5"/><stop offset="1" stop-color="#456f77"/></linearGradient></defs><rect width="2400" height="1600" fill="url(#ocean)"/><rect width="2400" height="1600" fill="url(#paper)" opacity=".15"/>
 <g id="coast">
 <defs>
 <path id="continent" d="M112 112 C165 65 235 72 278 105 C330 135 360 95 410 80 C475 52 520 82 548 118 C580 151 620 136 660 106 C712 66 772 74 812 111 C858 151 902 134 944 101 C1000 60 1065 80 1095 119 C1132 163 1190 157 1230 195 C1274 237 1238 287 1274 326 C1318 375 1287 422 1245 455 C1200 492 1227 536 1260 570 C1300 612 1262 660 1218 676 C1170 694 1156 742 1114 773 C1065 809 1018 777 980 755 C929 724 887 752 846 790 C801 830 750 806 716 780 C671 744 628 770 588 805 C535 851 480 828 443 796 C398 756 354 775 315 805 C265 843 218 818 190 778 C157 732 178 688 144 651 C108 613 68 579 87 529 C103 484 75 447 52 409 C24 363 67 326 90 291 C118 248 78 213 87 175 C91 148 96 128 112 112Z"/>
 </defs>
-<rect width="1400" height="900" fill="#d8c99f"/>
+<rect width="2400" height="1600" fill="url(#ocean)"/>
 <path d="M0 0H1400V900H0Z" fill="#d8c99f"/>
 <use href="#continent" fill="none" stroke="#9c8b65" stroke-width="28" opacity=".55"/>
 <use href="#continent" fill="none" stroke="#f0e5c4" stroke-width="20"/>
 <use href="#continent" fill="none" stroke="#9c8b65" stroke-width="12" opacity=".65"/>
-<use href="#continent" fill="#e9dfbd" stroke="#544832" stroke-width="2.5"/>
+<use href="#continent" fill="#e9dfbd" stroke="#544832" stroke-width="2.5"/><use href="#continent" transform="translate(1450 520) scale(.72 .78)" fill="#dfd09f" stroke="#544832" stroke-width="3"/><path d="M300 1180q90 -95 190 -20t140 40q80 65 0 140t-210 30q-130 -10 -120 -190ZM1600 1180q90 -85 180 -30t120 100q-10 85 -120 75t-180 -145ZM2030 970q70 -70 130 -15t30 95q-65 55 -140 -80Z" fill="#e8d8a8" stroke="#544832" stroke-width="3"/>
 <path d="M0 145 Q38 110 64 148 T85 224 M0 750 Q52 720 70 760 T95 850 M1330 20 Q1295 65 1350 98 T1400 140 M1305 830 Q1355 790 1400 825" fill="none" stroke="#6b5c42" stroke-width="2"/>
 <path d="M18 146 Q56 115 77 151 M16 752 Q53 732 78 766 M1338 31 Q1310 66 1360 91" fill="none" stroke="#f0e5c4" stroke-width="3"/>
 <path d="M260 28 Q298 8 328 36 Q350 60 322 78 Q288 91 267 67Z M1040 850 Q1080 815 1125 842 Q1150 866 1117 888 L1055 888Z M1360 400 Q1382 372 1400 392 L1400 455 Q1373 453 1360 430Z" fill="#e9dfbd" stroke="#65563d" stroke-width="2"/>
 </g>
 <g id="relief" opacity=".8" fill="none" stroke="#77694d" stroke-width="1.5">
 <path d="M150 190q80 -80 150 0t130 0 120 0 120 0M160 205q80 -80 150 0t130 0 120 0M930 150q70 -70 130 0t120 0M950 165q70 -70 130 0t120 0M150 700q80 -70 150 0t130 0 120 0M160 715q80 -70 150 0t130 0"/>
-</g><g id="decor"></g><g id="regions"></g><g id="markers"></g><g id="labels"></g><g id="draft"></g>
+</g><g id="decor"></g><g id="features"></g><g id="regions"></g><g id="markers"></g><g id="labels"></g><g id="draft"></g>
 </svg><div id="toast"></div></section>
 <aside class="right"><h2>Свойства объекта</h2><div id="properties"><p class="hint">Выберите феод или поселение на карте, чтобы редактировать его.</p></div><div style="margin-top:22px;border-top:1px solid var(--line);padding-top:12px"><h3>Подсказка</h3><p class="hint">Чтобы создать феод, выберите инструмент «Феод» и обведите территорию кликами по карте. Завершите двойным щелчком.</p><p class="hint">Чтобы поставить замок, город или деревню, выберите инструмент и щёлкните в нужном месте.</p></div></aside>
 </main>
 <script>
 (()=>{
 const $=s=>document.querySelector(s), svg=$('#map'), NS='http://www.w3.org/2000/svg';
-let state={regions:[],markers:[],next:1},tool='select',selected=null,drawing=[],view={x:0,y:0,w:1400,h:900},drag=null,pan=null;
+let state={regions:[],markers:[],features:[],labels:[],next:1},tool='select',selected=null,drawing=[],view={x:0,y:0,w:2400,h:1600},drag=null,pan=null;
 const palette=['#c7a65a','#8cae70','#b87968','#8b9db7','#a68ab1','#d18d4e','#78aaa0','#c7b77d'];
 function id(){return state.next++} function toast(t){let e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1900)}
 function el(tag,attrs={},parent){let e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(parent)parent.append(e);return e}
@@ -137,15 +139,83 @@ svg.addEventListener('pointerup',()=>{drag=null;pan=null});
 svg.addEventListener('dblclick',e=>{if(tool!=='region'||drawing.length<3)return;e.preventDefault();let pts=drawing.slice(0,-1);if(pts.length<3)pts=drawing;let r={id:id(),name:'Новый феод',color:palette[state.regions.length%palette.length],points:pts,desc:''};state.regions.push(r);drawing=[];$('#draft').innerHTML='';select('region',r.id);render();toast('Феод создан — измените его название и цвет')});
 function drawDraft(){let g=$('#draft');g.innerHTML='';if(drawing.length){el('polyline',{points:drawing.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#8c5425','stroke-width':3,'stroke-dasharray':'7 5'},g);drawing.forEach(p=>el('circle',{cx:p.x,cy:p.y,r:5,fill:'#fff0c8',stroke:'#754c26','stroke-width':2},g))}}
 function updateView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
-svg.addEventListener('wheel',e=>{e.preventDefault();let factor=e.deltaY>0?1.12:.89;view.w=Math.min(2200,Math.max(420,view.w*factor));view.h=view.w*900/1400;updateView()},{passive:false});
-$('#zoomIn').onclick=()=>{view.w*=.82;view.h=view.w*900/1400;updateView()};$('#zoomOut').onclick=()=>{view.w*=1.22;view.h=view.w*900/1400;updateView()};$('#homeView').onclick=()=>{view={x:0,y:0,w:1400,h:900};updateView()};
+svg.addEventListener('wheel',e=>{e.preventDefault();let factor=e.deltaY>0?1.12:.89;view.w=Math.min(4200,Math.max(420,view.w*factor));view.h=view.w*2/3;updateView()},{passive:false});
+$('#zoomIn').onclick=()=>{view.w*=.82;view.h=view.w*900/1400;updateView()};$('#zoomOut').onclick=()=>{view.w*=1.22;view.h=view.w*900/1400;updateView()};$('#homeView').onclick=()=>{view={x:0,y:0,w:2400,h:1600};updateView()};
 $('#showRelief').onchange=applyLayers;$('#showNames').onchange=applyLayers;
 function save(){localStorage.setItem('fantasy-feudal-map',JSON.stringify(state));toast('Карта сохранена в этом браузере')}
 $('#saveBtn').onclick=save;$('#exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fantasy-world.json';a.click();URL.revokeObjectURL(a.href);toast('Файл карты экспортирован')};
-$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.regions)||!Array.isArray(d.markers))throw Error();state=d;selected=null;render();save();toast('Карта импортирована')}catch{toast('Не удалось прочитать файл карты')}};r.readAsText(f);e.target.value=''};
-$('#resetBtn').onclick=()=>{if(confirm('Создать новую карту? Текущие несохранённые данные будут потеряны.')){state={regions:[],markers:[],next:1};selected=null;drawing=[];render();toast('Создана новая карта')}};
+$('#file').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.regions)||!Array.isArray(d.markers))throw Error();state={regions:d.regions,markers:d.markers,features:d.features||[],labels:d.labels||[],next:d.next||1};selected=null;render();save();toast('Карта импортирована')}catch{toast('Не удалось прочитать файл карты')}};r.readAsText(f);e.target.value=''};
+$('#resetBtn').onclick=()=>{if(confirm('Создать новую карту? Текущие несохранённые данные будут потеряны.')){state={regions:[],markers:[],features:[],labels:[],next:1};selected=null;drawing=[];render();toast('Создана новая карта')}};
 $('#menuBtn').onclick=()=>$('#leftPanel').classList.toggle('open');
-try{let d=JSON.parse(localStorage.getItem('fantasy-feudal-map'));if(d&&Array.isArray(d.regions)&&Array.isArray(d.markers))state=d}catch{}
+try{let d=JSON.parse(localStorage.getItem('fantasy-feudal-map'));if(d&&Array.isArray(d.regions)&&Array.isArray(d.markers))state={regions:d.regions,markers:d.markers,features:d.features||[],labels:d.labels||[],next:d.next||1}}catch{}
+
+/* Freehand geography and independent cartographic labels. */
+state.features=state.features||[];state.labels=state.labels||[];
+function paintExtra(){
+ const root=document.getElementById('features');root.innerHTML='';
+ state.features.forEach(f=>{
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','feature');root.append(g);
+  const pts=f.points||[];if(pts.length<2)return;
+  let d='M'+pts[0].x+' '+pts[0].y;
+  for(let i=1;i<pts.length;i++)d+=' L'+pts[i].x+' '+pts[i].y;
+  const path=(attrs)=>{let p=document.createElementNS(NS,'path');Object.entries(attrs).forEach(([k,v])=>p.setAttribute(k,v));g.append(p);return p};
+  const polygon=['lake','forest','marsh'].includes(f.type);
+  if(polygon)d+=' Z';
+  if(f.type==='river'){
+   path({d,fill:'none',stroke:'#315f86','stroke-width':(f.width||16)+7,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.45});
+   path({d,fill:'none',stroke:f.color||'#55b9dc','stroke-width':f.width||16,'stroke-linecap':'round','stroke-linejoin':'round'});
+   path({d,fill:'none',stroke:'#d6f5f0','stroke-width':2,'stroke-dasharray':'2 14','stroke-linecap':'round'});
+  }else if(f.type==='lake'){
+   path({d,fill:f.color||'#4badd0',stroke:'#316f9b','stroke-width':5,opacity:.94});
+   path({d,fill:'none',stroke:'#d0f0e9','stroke-width':3,'stroke-dasharray':'10 12'});
+  }else if(f.type==='forest'){
+   path({d,fill:f.color||'#4e995c',stroke:'#315e42','stroke-width':4,opacity:.62});
+   pts.forEach((v,i)=>{if(i%3===0){let c=document.createElementNS(NS,'circle');c.setAttribute('cx',v.x);c.setAttribute('cy',v.y);c.setAttribute('r',8);c.setAttribute('fill','#386e48');c.setAttribute('stroke','#c1cb8b');g.append(c)}});
+  }else if(f.type==='mountain'){
+   path({d,fill:'none',stroke:'#74654f','stroke-width':(f.width||25),'stroke-dasharray':'2 10','stroke-linecap':'round',opacity:.6});
+   pts.forEach((v,i)=>{if(i%2===0){let q=document.createElementNS(NS,'path');q.setAttribute('d','M'+(v.x-17)+' '+(v.y+13)+' l17 -36 17 36 Z');q.setAttribute('fill','#aaa18b');q.setAttribute('stroke','#655843');q.setAttribute('stroke-width','2');g.append(q);let snow=document.createElementNS(NS,'path');snow.setAttribute('d','M'+v.x+' '+(v.y-23)+' l-6 13 6 -3 6 3 Z');snow.setAttribute('fill','#fff8e6');g.append(snow)}});
+  }else if(f.type==='marsh'){
+   path({d,fill:f.color||'#91a77a',stroke:'#587354','stroke-width':4,opacity:.72});
+   pts.forEach((v,i)=>{if(i%3===0){let q=document.createElementNS(NS,'path');q.setAttribute('d','M'+v.x+' '+(v.y+7)+' q-8 -15 0 -25 m0 25 q8 -15 0 -25');q.setAttribute('stroke','#416a4e');q.setAttribute('stroke-width','2');q.setAttribute('fill','none');g.append(q)}});
+  }else if(f.type==='road'){
+   path({d,fill:'none',stroke:'#8c6844','stroke-width':f.width||8,'stroke-dasharray':'12 7','stroke-linecap':'round'});
+   path({d,fill:'none',stroke:'#ead1a0','stroke-width':2,'stroke-dasharray':'3 12'});
+  }
+ });
+ const labels=document.getElementById('labels');
+ state.labels.forEach(l=>{
+  let t=document.createElementNS(NS,'text');t.setAttribute('x',l.x);t.setAttribute('y',l.y);t.setAttribute('text-anchor','middle');t.setAttribute('font-size',l.size||34);t.setAttribute('class','label-text');t.setAttribute('fill',l.color||'#3d3326');t.textContent=l.text;labels.append(t);
+  t.addEventListener('pointerdown',e=>{if(tool!=='select')return;e.stopPropagation();movingLabel=l;});
+ });
+ const fl=document.getElementById('featureList'),ll=document.getElementById('labelList');
+ if(fl){fl.innerHTML=state.features.length?'':'<div class="empty">Пока нет нарисованных объектов</div>';state.features.forEach(f=>{let d=document.createElement('div');d.className='legend-item';d.textContent=({river:'〰 Река',lake:'◒ Озеро',forest:'♣ Лес',mountain:'▲ Горный хребет',marsh:'♧ Болото',road:'⌁ Дорога'}[f.type]||'Объект');fl.append(d)})}
+ if(ll){ll.innerHTML=state.labels.length?'':'<div class="empty">Пока нет надписей</div>';state.labels.forEach(l=>{let d=document.createElement('div');d.className='legend-item';d.textContent=l.text;ll.append(d)})}
+}
+const oldRender=render;render=function(){oldRender();paintExtra();};
+let strokePoints=[],strokeTool=null,painting=false,movingLabel=null;
+function svgPoint(e){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;let q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x,y:q.y}}
+svg.addEventListener('pointerdown',e=>{
+ if(tool==='label'){
+  e.stopImmediatePropagation();let p=svgPoint(e);let value=prompt('Название надписи:','Новая надпись');
+  if(value&&value.trim()){state.labels.push({id:id(),text:value.trim(),x:p.x,y:p.y,size:36,color:'#3d3326'});render();persist();}return;
+ }
+ if(['river','lake','forest','mountain','marsh','road'].includes(tool)){
+  e.stopImmediatePropagation();strokeTool=tool;strokePoints=[svgPoint(e)];painting=true;svg.setPointerCapture(e.pointerId);
+ }
+},true);
+svg.addEventListener('pointermove',e=>{
+ if(movingLabel){let p=svgPoint(e);movingLabel.x=p.x;movingLabel.y=p.y;let t=[...document.querySelectorAll('#labels text')].find(x=>x.textContent===movingLabel.text);if(t){t.setAttribute('x',p.x);t.setAttribute('y',p.y)}return}
+ if(!painting)return;let p=svgPoint(e),last=strokePoints[strokePoints.length-1];if(Math.hypot(p.x-last.x,p.y-last.y)>5){strokePoints.push(p);
+ let draft=document.getElementById('draft');draft.innerHTML='';let path=document.createElementNS(NS,'path');let d='M'+strokePoints[0].x+' '+strokePoints[0].y;strokePoints.slice(1).forEach(v=>d+=' L'+v.x+' '+v.y);path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke',strokeTool==='river'?'#65c6e7':'#f5e1a3');path.setAttribute('stroke-width',strokeTool==='river'?16:6);path.setAttribute('stroke-linecap','round');draft.append(path)}
+},true);
+function finishFreehand(){
+ if(movingLabel){movingLabel=null;persist();return}
+ if(!painting)return;painting=false;document.getElementById('draft').innerHTML='';
+ if(strokePoints.length>1){let color={river:'#55b9dc',lake:'#4badd0',forest:'#4e995c',mountain:'#aaa18b',marsh:'#91a77a',road:'#b58a57'}[strokeTool];state.features.push({id:id(),type:strokeTool,points:strokePoints,color,width:strokeTool==='river'?16:strokeTool==='mountain'?26:strokeTool==='road'?8:13});render();persist();toast(({river:'Река нарисована',lake:'Озеро создано',forest:'Лес нарисован',mountain:'Горный хребет нарисован',marsh:'Болото создано',road:'Дорога нарисована'})[strokeTool])}
+ strokePoints=[];strokeTool=null;
+}
+svg.addEventListener('pointerup',finishFreehand,true);svg.addEventListener('pointercancel',finishFreehand,true);
+
 drawDecor();render();setTool('select');
 })();
 </script>
